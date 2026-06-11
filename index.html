@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tech Event Schedule</title>
+    <style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background-color: #f4f4f4;
+    color: #333;
+}
+
+header {
+    background-color: #333;
+    color: #fff;
+    padding: 1em 0;
+    text-align: center;
+}
+
+main {
+    padding: 20px;
+    max-width: 1200px;
+    margin: 20px auto;
+    background-color: #fff;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+
+.search-container {
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.search-container input[type="text"] {
+    padding: 10px;
+    width: 60%;
+    max-width: 300px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    margin-right: 10px;
+}
+
+.search-container button {
+    padding: 10px 15px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 1em;
+}
+
+.search-container button:hover {
+    background-color: #0056b3;
+}
+
+#schedule h2 {
+    text-align: center;
+    color: #333;
+    margin-bottom: 20px;
+}
+
+.talk-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+.talk-item {
+    background-color: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 15px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    transition: transform 0.2s;
+}
+
+.talk-item.lunch-break {
+    background-color: #ffe0b2; /* Light orange for lunch */
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.talk-item:hover {
+    transform: translateY(-5px);
+}
+
+.talk-time {
+    font-weight: bold;
+    color: #007bff;
+    margin-bottom: 10px;
+    display: block;
+}
+
+.talk-title {
+    font-size: 1.2em;
+    margin-bottom: 5px;
+    color: #333;
+}
+
+.talk-speakers {
+    font-style: italic;
+    color: #666;
+    margin-bottom: 10px;
+}
+
+.talk-category {
+    font-size: 0.9em;
+    color: #007bff;
+    margin-bottom: 10px;
+}
+
+.talk-description {
+    font-size: 0.9em;
+    line-height: 1.5;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    margin-top: 30px;
+    background-color: #333;
+    color: #fff;
+    font-size: 0.9em;
+}
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Tech Talk Event</h1>
+        <p>A day full of insightful technical talks!</p>
+    </header>
+
+    <main>
+        <div class="search-container">
+            <input type="text" id="category-search" placeholder="Search by category (e.g., Node.js)">
+            <button id="search-button">Search</button>
+            <button id="clear-search-button">Clear Search</button>
+        </div>
+
+        <section id="schedule">
+            <h2>Event Schedule</h2>
+            <div id="talk-list" class="talk-list">
+                <!-- Talk items will be loaded here by JavaScript -->
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2024 Tech Event. All rights reserved.</p>
+    </footer>
+
+    <script>
+document.addEventListener('DOMContentLoaded', () => {
+    const talkListElement = document.getElementById('talk-list');
+    const categorySearchInput = document.getElementById('category-search');
+    const searchButton = document.getElementById('search-button');
+    const clearSearchButton = document.getElementById('clear-search-button');
+
+    async function fetchAndRenderTalks(category = '') {
+        talkListElement.innerHTML = ''; // Clear previous talks
+
+        let url = '/api/talks';
+        if (category) {
+            url += `?category=${encodeURIComponent(category)}`;
+        }
+
+        try {
+            const response = await fetch(url);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const schedule = await response.json();
+            renderSchedule(schedule);
+        } catch (error) {
+            console.error('Error fetching talks:', error);
+            talkListElement.innerHTML = '<p>Failed to load schedule. Please try again later.</p>';
+        }
+    }
+
+    function renderSchedule(schedule) {
+        schedule.forEach(item => {
+            const talkItem = document.createElement('div');
+            talkItem.classList.add('talk-item');
+
+            if (item.id === 'lunch') {
+                talkItem.classList.add('lunch-break');
+                talkItem.innerHTML = `
+                    <span class="talk-time">${item.startTime} - ${calculateEndTime(item.startTime, item.duration)}</span>
+                    <h3 class="talk-title">${item.title}</h3>
+                    <p class="talk-description">${item.description}</p>
+                `;
+            } else {
+                talkItem.innerHTML = `
+                    <span class="talk-time">${item.startTime} - ${calculateEndTime(item.startTime, item.duration)}</span>
+                    <h3 class="talk-title">${item.title}</h3>
+                    <p class="talk-speakers">Speaker(s): ${item.speakers.join(', ')}</p>
+                    <p class="talk-category">Category: ${item.category.join(', ')}</p>
+                    <p class="talk-description">${item.description}</p>
+                `;
+            }
+            talkListElement.appendChild(talkItem);
+        });
+    }
+
+    function calculateEndTime(startTime, duration) {
+        const [time, period] = startTime.split(' ');
+        let [hours, minutes] = time.split(':').map(Number);
+
+        if (period === 'PM' && hours !== 12) {
+            hours += 12;
+        } else if (period === 'AM' && hours === 12) { // Midnight case (12 AM is 0 hours)
+            hours = 0;
+        }
+
+        const startDate = new Date();
+        startDate.setHours(hours, minutes, 0, 0);
+        startDate.setMinutes(startDate.getMinutes() + duration);
+
+        let endHours = startDate.getHours();
+        const endMinutes = startDate.getMinutes();
+        const endPeriod = endHours >= 12 ? 'PM' : 'AM';
+
+        endHours = endHours % 12;
+        endHours = endHours === 0 ? 12 : endHours; // Convert 0 to 12 for 12 AM/PM
+
+        const formattedMinutes = endMinutes < 10 ? '0' + endMinutes : endMinutes;
+
+        return `${endHours}:${formattedMinutes} ${endPeriod}`;
+    }
+
+    // Event Listeners
+    searchButton.addEventListener('click', () => {
+        const category = categorySearchInput.value.trim();
+        fetchAndRenderTalks(category);
+    });
+
+    clearSearchButton.addEventListener('click', () => {
+        categorySearchInput.value = '';
+        fetchAndRenderTalks(); // Fetch all talks
+    });
+
+    // Initial load
+    fetchAndRenderTalks();
+});
+    </script>
+</body>
+</html>
